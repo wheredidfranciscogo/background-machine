@@ -1,15 +1,45 @@
 * { box-sizing: border-box; margin: 0; }
-body { display: flex; height: 100vh; font: 14px/1.5 ui-monospace, "SF Mono", Menlo, monospace; background: #191919; color: #ddd; }
+body { display: flex; height: 100vh; overflow: hidden; font: 14px/1.5 ui-monospace, "SF Mono", Menlo, monospace; background: #191919; color: #ddd; }
 #panel { width: 320px; min-width: 320px; padding: 20px; display: flex; flex-direction: column; gap: 12px; border-right: 1px solid #2c2c2c; overflow-y: auto; }
 h1 { font-size: 16px; letter-spacing: .06em; text-transform: uppercase; }
 .hint { font-size: 12px; color: #888; }
-textarea { flex: 1; min-height: 200px; background: #111; color: #eee; border: 1px solid #333; padding: 10px; font: inherit; resize: vertical; }
+.keys { color: #5c5c5c; }
+.keys b { color: #8a8a8a; font-weight: normal; }
+textarea { flex: 1; min-height: 120px; background: #111; color: #eee; border: 1px solid #333; padding: 10px; font: inherit; resize: vertical; transition: border-color .15s ease; }
+textarea:focus { outline: none; border-color: #666; }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 label { font-size: 12px; color: #aaa; }
-input[type="range"] { flex: 1; }
-button { background: #222; color: #eee; border: 1px solid #444; padding: 8px 14px; font: inherit; cursor: pointer; }
-button:hover { border-color: #888; }
-button.on { background: #eee; color: #111; }
-#stagewrap { flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px; }
-#stage { max-width: 100%; max-height: 100%; aspect-ratio: 16/9; background: #000; }
-#stage:fullscreen { max-width: none; max-height: none; width: 100vw; height: 100vh; }
+input[type="range"] { flex: 1; accent-color: #eee; }
+button { background: #222; color: #eee; border: 1px solid #444; padding: 8px 14px; font: inherit; cursor: pointer; transition: background .15s ease, border-color .15s ease, color .15s ease; }
+button:hover { border-color: #888; background: #2a2a2a; }
+button.on { background: #eee; color: #111; border-color: #eee; }
+
+/* One chip per palette, drawn the way the art is: an ink square on its ground.
+   The chip colours are inline styles, which outrank the generic button rules —
+   so the selected state has to be a border, not a background. */
+#presets { gap: 4px; flex-wrap: nowrap; }
+/* flex:1 so the eight always land on one line, whatever the panel's width does. */
+.preset { flex: 1; min-width: 0; height: 30px; padding: 0; border: 1px solid #444; display: flex; align-items: center; justify-content: center; }
+.preset i { width: 12px; height: 12px; display: block; }
+.preset.on { border-color: #eee; box-shadow: 0 0 0 1px #eee; }
+
+.swatch { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #aaa; }
+input[type="color"] { width: 34px; height: 26px; padding: 0; border: 1px solid #444; background: #222; cursor: pointer; }
+input[type="color"]:hover { border-color: #888; }
+#colors { justify-content: space-between; }
+#colors button { padding: 5px 10px; font-size: 12px; }
+
+/* Playhead. The transform is driven per frame, so no CSS transition here — it
+   would fight the animation loop and lag behind the colony. */
+#track { height: 2px; background: #2c2c2c; overflow: hidden; }
+#bar { display: block; height: 100%; background: #eee; transform: scaleX(0); transform-origin: left; }
+
+#stagewrap { flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px; min-width: 0; }
+#stage { max-width: 100%; max-height: 100%; aspect-ratio: 16/9; background: #000; display: block; }
+
+/* Fullscreen the stage, not the canvas, so the chosen aspect ratio is letterboxed
+   instead of stretched — what you record is the frame you picked. */
+#stagewrap:fullscreen { padding: 0; background: #000; }
+#stagewrap:fullscreen #stage { max-width: 100vw; max-height: 100vh; }
+#stagewrap:-webkit-full-screen { padding: 0; background: #000; }
+#stagewrap:-webkit-full-screen #stage { max-width: 100vw; max-height: 100vh; }

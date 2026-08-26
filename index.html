@@ -25,7 +25,19 @@
     <button data-ar="9/16">9:16 reel</button>
     <button data-ar="1/1">1:1</button>
   </div>
+  <div class="row" id="presets"></div>
+  <div class="row" id="colors">
+    <label class="swatch">Ground <input type="color" id="bgpick"></label>
+    <label class="swatch">Squares <input type="color" id="inkpick"></label>
+    <button id="auto" title="Take the colours back from the script">Auto</button>
+  </div>
+  <div class="row">
+    <label>Grain <span id="grainv">44</span> across</label>
+    <input type="range" id="grain" min="22" max="96" value="44">
+  </div>
+  <div id="track"><i id="bar"></i></div>
   <p class="hint" id="status">seed —</p>
+  <p class="hint keys"><b>space</b> play · <b>r</b> restart · <b>f</b> fullscreen</p>
 </aside>
 <main id="stagewrap"><canvas id="stage"></canvas></main>
 <script src="main.js"></script>

@@ -1,0 +1,9 @@
+# Local tooling and editor state
+.claude/
+.vscode/
+.idea/
+*.code-workspace
+
+# OS cruft
+.DS_Store
+Thumbs.db

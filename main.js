@@ -45,9 +45,11 @@ class Colony {
     const [bg, ink] = PALETTES[this.seed % PALETTES.length];
     this.bg = bg; this.ink = ink;
     this.resize();
-    this.cells = new Set();       // "x,y"
+    this.cells = new Map();       // "x,y" -> birth tick
     this.frontier = [];           // cells that can still grow
     this.dots = new Map();        // "x,y" -> dot style 1|2
+    this.tick = 0;
+    this.lifetime = 40 + Math.floor(this.rand() * 60); // ticks a cell lives, per organism
     // 3 to 6 mother cells, biased to the edges like Groq's clusters.
     const n = 3 + Math.floor(this.rand() * 4);
     for (let i = 0; i < n; i++) this.spawnEdgeSeed();
@@ -69,11 +71,23 @@ class Colony {
     if (x < 0 || y < 0 || x >= this.cols || y >= this.rows) return;
     const k = x + "," + y;
     if (this.cells.has(k)) return;
-    this.cells.add(k);
+    this.cells.set(k, this.tick);
     this.frontier.push([x, y]);
     if (this.rand() < 0.18) this.dots.set(k, this.rand() < 0.5 ? 1 : 2);
   }
+  // Groq's homepage never fills the frame: everything that grows also dies.
+  // Old cells decay, so the colony wanders instead of accumulating.
+  decay() {
+    const maxCells = Math.floor(this.cols * this.rows * 0.14);
+    for (const [k, born] of this.cells) {
+      const age = this.tick - born;
+      const doomed = age > this.lifetime && this.rand() < 0.25;
+      const crowded = this.cells.size > maxCells && this.rand() < 0.1;
+      if (doomed || crowded) { this.cells.delete(k); this.dots.delete(k); }
+    }
+  }
   grow(steps = 1) {
+    this.tick++;
     for (let s = 0; s < steps; s++) {
       if (!this.frontier.length) this.spawnEdgeSeed();
       const i = Math.floor(this.rand() * this.frontier.length);
@@ -84,7 +98,16 @@ class Colony {
       // Retire exhausted frontier cells so growth stays on the edge of the shape.
       if (this.rand() < 0.3) this.frontier.splice(i, 1);
     }
+    this.decay();
     this.draw();
+  }
+  // The ambient heartbeat: even with no script playing, the organism breathes.
+  // A lone cell blinks in, another dies. Sparse, slow, alive.
+  ambient() {
+    this.tick++;
+    if (this.rand() < 0.5) this.spawnEdgeSeed();
+    if (this.rand() < 0.35) this.addCell(Math.floor(this.rand() * this.cols), Math.floor(this.rand() * this.rows));
+    this.grow(1);
   }
   burst() {           // a *keyword* landed: a new colony erupts
     this.spawnEdgeSeed();
@@ -95,7 +118,7 @@ class Colony {
     ctx.fillStyle = this.bg;
     ctx.fillRect(0, 0, this.canvas.clientWidth, this.canvas.clientHeight);
     ctx.fillStyle = this.ink;
-    for (const k of this.cells) {
+    for (const k of this.cells.keys()) {
       const [x, y] = k.split(",").map(Number);
       ctx.fillRect(x * CELL, y * CELL, CELL + 1, CELL + 1);
     }
@@ -160,4 +183,6 @@ document.querySelectorAll("#aspects button").forEach(b => b.onclick = () => {
   requestAnimationFrame(() => { colony.resize(); colony.reset(); updateStatus(); });
 });
 addEventListener("resize", () => { colony.resize(); colony.draw(); });
+// The idle heartbeat runs always, so the backdrop is never frozen.
+setInterval(() => { if (!playing) colony.ambient(); }, 450);
 updateStatus();
